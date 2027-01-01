@@ -5,55 +5,30 @@ owner: log-10x
 repo: status
 
 # Service monitors
-#
-# Check map (2026-07-05 overhaul) — every check probes something that exists
-# today; the old demo streamer/reporter checks tested components retired with
-# the demo EKS cluster (destroyed 2026-06-30).
 sites:
-  # What a customer can be blocked by: obtaining a licence at install or
-  # purchase. A running engine verifies its licence locally and the built-in
-  # evaluation licence works offline, so nothing here can affect a deployed
-  # pipeline. Everything else log10x runs is alarmed internally
-  # (l1x-console-5xx-high, l1x-dotcom-5xx-high, l1x-api-5xx-high for the
-  # shared gateway that also serves prometheus.log10x.com, and
-  # l1x-mcp-no-healthy-hosts) rather than published here: a public red mark
-  # for a service no customer depends on costs trust without buying any.
-
+  # The API an install or purchase needs to obtain a licence.
   - name: API
     url: https://api.log10x.com/health
     expectedStatusCodes:
       - 200
     maxResponseTime: 3000
 
+  # Sign-in for the console.
   - name: Identity
     url: https://auth.log10x.com/.well-known/openid-configuration
     expectedStatusCodes:
       - 200
     maxResponseTime: 5000
 
-  # The console is the ONLY surface the Terms of Service attach an uptime
-  # commitment to: 99.5% monthly, with a tiered service-credit schedule. Until
-  # 2026-09-07 nothing measured it. The API, Identity and Licensing checks above
-  # are all necessary and none of them is the console — a customer can be unable
-  # to load the console while all three stay green.
-  #
-  # A commitment with a credit schedule behind it and no measurement behind THAT
-  # is not a commitment anyone can honour or dispute. SOC 2 deficiency D-55.
-  #
-  # CloudFront, so a 200 on / is the page being served. maxResponseTime is
-  # deliberately generous: this measures availability, and turning a slow-but-
-  # working page into a red mark would make the number mean something other than
-  # what the Terms promise.
-
+  # The console, which carries the 99.5% monthly uptime commitment in the Terms of
+  # Service. The check measures availability, so maxResponseTime is generous.
   - name: Console
     url: https://console.log10x.com/
     expectedStatusCodes:
       - 200
     maxResponseTime: 5000
 
-  # Prod workspace (g-e683d93d26). AMG rejects unauthenticated /api/health
-  # with 400, so /login is the deepest unauthenticated probe available.
-
+  # Requests a demo licence and checks the response text for it.
   - name: Licensing
     url: https://api.log10x.com/api/v1/license/demo
     method: POST
@@ -61,9 +36,6 @@ sites:
       - 200
     maxResponseTime: 10000
     __dangerous__body_down_if_text_missing: 'license'
-
-  # Synthetic browser-free E2E (tenx-e2e-heartbeat lambda, refreshed every
-  # 30 min): console serves, demo metrics queryable, demo logs fresh.
 
 # Status page customization
 status-website:
